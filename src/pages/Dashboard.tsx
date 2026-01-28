@@ -116,10 +116,12 @@ export default function Dashboard() {
   };
 
   const fetchProjects = async (userId: string) => {
+    const now = new Date().toISOString();
     const { data: projectsData } = await supabase
       .from("projects")
       .select("id, title, status, created_at, deadline")
       .eq("client_id", userId)
+      .or(`deadline.gt.${now},deadline.is.null`)
       .order("created_at", { ascending: false })
       .limit(5);
 
