@@ -78,7 +78,8 @@ const Notifications = () => {
         .from("notifications")
         .select("*")
         .eq("user_id", userId)
-        .order("created_at", { ascending: false });
+        .order("created_at", { ascending: false })
+        .limit(50);
 
       if (error) throw error;
       setNotifications(data || []);
@@ -149,7 +150,7 @@ const Notifications = () => {
     }
   };
 
-  const filteredNotifications = filter === "unread" 
+  const filteredNotifications = filter === "unread"
     ? notifications.filter(n => !n.is_read)
     : notifications;
 
@@ -158,7 +159,7 @@ const Notifications = () => {
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
-      
+
       <section className="pt-32 pb-20 px-4">
         <div className="container mx-auto max-w-4xl">
           <div className="flex items-center justify-between mb-8">
@@ -181,24 +182,24 @@ const Notifications = () => {
 
           <Card>
             <CardHeader className="border-b">
-              <div className="flex items-center justify-between">
-                <Tabs value={filter} onValueChange={(v) => setFilter(v as "all" | "unread")}>
-                  <TabsList>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <Tabs value={filter} onValueChange={(v) => setFilter(v as "all" | "unread")} className="w-full sm:w-auto">
+                  <TabsList className="grid w-full grid-cols-2 sm:w-auto sm:inline-flex">
                     <TabsTrigger value="all">All</TabsTrigger>
                     <TabsTrigger value="unread">
                       Unread {unreadCount > 0 && `(${unreadCount})`}
                     </TabsTrigger>
                   </TabsList>
                 </Tabs>
-                <div className="flex gap-2">
+                <div className="flex gap-2 w-full sm:w-auto">
                   {unreadCount > 0 && (
-                    <Button variant="outline" size="sm" onClick={markAllAsRead}>
+                    <Button variant="outline" size="sm" onClick={markAllAsRead} className="flex-1 sm:flex-none">
                       <CheckCheck className="h-4 w-4 mr-2" />
                       Mark all read
                     </Button>
                   )}
                   {notifications.length > 0 && (
-                    <Button variant="outline" size="sm" onClick={clearAll}>
+                    <Button variant="outline" size="sm" onClick={clearAll} className="flex-1 sm:flex-none">
                       <Trash2 className="h-4 w-4 mr-2" />
                       Clear all
                     </Button>
@@ -221,9 +222,8 @@ const Notifications = () => {
                   {filteredNotifications.map((notification) => (
                     <div
                       key={notification.id}
-                      className={`p-4 hover:bg-muted/30 transition-colors ${
-                        !notification.is_read ? "bg-primary/5" : ""
-                      }`}
+                      className={`p-4 hover:bg-muted/30 transition-colors ${!notification.is_read ? "bg-primary/5" : ""
+                        }`}
                     >
                       <div className="flex gap-4">
                         <div className="p-2 rounded-full bg-muted">

@@ -27,9 +27,9 @@ const FindFreelancers = () => {
       const { data, error } = await supabase
         .from("profiles")
         .select("*")
-        .eq("user_role", "freelancer")
+        // Show all users (freelancers and hirers) as requested
         .order("created_at", { ascending: false });
-      
+
       if (error) throw error;
       setFreelancers(data || []);
     } catch (error: any) {
@@ -44,7 +44,7 @@ const FindFreelancers = () => {
   };
 
   const filteredFreelancers = freelancers.filter(freelancer =>
-    freelancer.full_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    freelancer.full_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     freelancer.bio?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     freelancer.skills?.some((skill: string) => skill.toLowerCase().includes(searchTerm.toLowerCase()))
   );
@@ -52,14 +52,14 @@ const FindFreelancers = () => {
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
-      
+
       <section className="pt-32 pb-20 px-4">
         <div className="container mx-auto">
           <div className="text-center mb-12">
             <h1 className="text-4xl lg:text-5xl font-bold mb-4">
-              Find <span className="bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">Freelancers</span>
+              Find <span className="bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">Talent & Clients</span>
             </h1>
-            <p className="text-xl text-muted-foreground">Discover talented professionals for your projects</p>
+            <p className="text-xl text-muted-foreground">Discover talented professionals and opportunities</p>
           </div>
 
           {/* Search */}
@@ -77,23 +77,28 @@ const FindFreelancers = () => {
 
           {/* Freelancers Grid */}
           {loading ? (
-            <div className="text-center py-12">Loading freelancers...</div>
+            <div className="text-center py-12">Loading profiles...</div>
           ) : filteredFreelancers.length === 0 ? (
             <div className="text-center py-12">
-              <p className="text-muted-foreground">No freelancers found</p>
+              <p className="text-muted-foreground">No profiles found</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {filteredFreelancers.map((freelancer) => (
-                <Card key={freelancer.id} className="hover:shadow-glow transition-shadow">
+                <Card key={freelancer.id} className="hover:shadow-glow transition-shadow group">
                   <CardHeader>
                     <div className="flex items-center gap-4">
-                      <Avatar className="h-16 w-16">
+                      <Avatar className="h-16 w-16 ring-2 ring-primary/10 group-hover:ring-primary/30 transition-all">
                         <AvatarImage src={freelancer.avatar_url} />
-                        <AvatarFallback>{freelancer.full_name.charAt(0)}</AvatarFallback>
+                        <AvatarFallback>{freelancer.full_name?.charAt(0)}</AvatarFallback>
                       </Avatar>
-                      <div className="flex-1">
-                        <CardTitle className="text-lg">{freelancer.full_name}</CardTitle>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center justify-between gap-2">
+                          <CardTitle className="text-lg truncate">{freelancer.full_name}</CardTitle>
+                          <Badge variant={freelancer.user_role === 'freelancer' ? 'default' : 'secondary'} className="shrink-0">
+                            {freelancer.user_role === 'freelancer' ? 'Freelancer' : 'Hirer'}
+                          </Badge>
+                        </div>
                         {freelancer.location && (
                           <div className="flex items-center gap-1 text-sm text-muted-foreground mt-1">
                             <MapPin className="h-3 w-3" />
@@ -107,7 +112,7 @@ const FindFreelancers = () => {
                     <CardDescription className="line-clamp-3 mb-4">
                       {freelancer.bio || "No bio available"}
                     </CardDescription>
-                    
+
                     {freelancer.skills && freelancer.skills.length > 0 && (
                       <div className="flex flex-wrap gap-2 mb-4">
                         {freelancer.skills.slice(0, 4).map((skill: string, index: number) => (
@@ -134,7 +139,7 @@ const FindFreelancers = () => {
                     </div>
                   </CardContent>
                   <CardFooter>
-                    <Button 
+                    <Button
                       className="w-full"
                       onClick={() => navigate(`/profile/${freelancer.id}`)}
                     >

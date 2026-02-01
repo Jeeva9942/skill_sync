@@ -55,7 +55,8 @@ const Messages = () => {
         .from("messages")
         .select("sender_id, receiver_id, created_at")
         .or(`sender_id.eq.${user.id},receiver_id.eq.${user.id}`)
-        .order("created_at", { ascending: false });
+        .order("created_at", { ascending: false })
+        .limit(1000);
 
       if (error) throw error;
 

@@ -5,8 +5,9 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { Briefcase, LogOut, User, Menu, Bell } from "lucide-react";
+import { Briefcase, LogOut, User, Menu, Bell, LayoutDashboard, Users, PlusCircle, MessageSquare, Shield, HelpCircle } from "lucide-react";
 import { NotificationBell } from "@/components/NotificationBell";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 export const Navbar = () => {
   const [user, setUser] = useState<any>(null);
@@ -154,12 +155,11 @@ export const Navbar = () => {
 
         {/* User Actions & Mobile Menu */}
         <div className="flex items-center gap-2 sm:gap-3">
+          <ThemeToggle />
           {user ? (
             <>
               {/* Notification Bell */}
-              <div className="hidden sm:block">
-                <NotificationBell userId={user.id} />
-              </div>
+              <NotificationBell userId={user.id} />
               {profile && (
                 <Link to="/my-profile" className="hidden sm:flex items-center gap-2 hover:opacity-80 transition-opacity">
                   <Avatar className="h-8 w-8 sm:h-9 sm:w-9 ring-2 ring-primary/20">
@@ -226,7 +226,8 @@ export const Navbar = () => {
                       className="group px-5 py-4 text-base font-semibold hover:bg-gradient-card rounded-xl transition-all duration-300 border-2 border-transparent hover:border-primary/20 hover:shadow-soft"
                       onClick={() => setMobileMenuOpen(false)}
                     >
-                      <span className="bg-gradient-to-r from-foreground to-primary bg-clip-text group-hover:text-transparent transition-all">
+                      <span className="bg-gradient-to-r from-foreground to-primary bg-clip-text group-hover:text-transparent transition-all flex items-center gap-3">
+                        <LayoutDashboard className="h-5 w-5 text-primary" />
                         Dashboard
                       </span>
                     </Link>
@@ -236,7 +237,8 @@ export const Navbar = () => {
                     className="group px-5 py-4 text-base font-semibold hover:bg-gradient-card rounded-xl transition-all duration-300 border-2 border-transparent hover:border-primary/20 hover:shadow-soft"
                     onClick={() => setMobileMenuOpen(false)}
                   >
-                    <span className="bg-gradient-to-r from-foreground to-primary bg-clip-text group-hover:text-transparent transition-all">
+                    <span className="bg-gradient-to-r from-foreground to-primary bg-clip-text group-hover:text-transparent transition-all flex items-center gap-3">
+                      <Briefcase className="h-5 w-5 text-primary" />
                       Browse Projects
                     </span>
                   </Link>
@@ -245,7 +247,8 @@ export const Navbar = () => {
                     className="group px-5 py-4 text-base font-semibold hover:bg-gradient-card rounded-xl transition-all duration-300 border-2 border-transparent hover:border-primary/20 hover:shadow-soft"
                     onClick={() => setMobileMenuOpen(false)}
                   >
-                    <span className="bg-gradient-to-r from-foreground to-primary bg-clip-text group-hover:text-transparent transition-all">
+                    <span className="bg-gradient-to-r from-foreground to-primary bg-clip-text group-hover:text-transparent transition-all flex items-center gap-3">
+                      <Users className="h-5 w-5 text-primary" />
                       Find Freelancers
                     </span>
                   </Link>
@@ -256,7 +259,8 @@ export const Navbar = () => {
                         className="group px-5 py-4 text-base font-semibold hover:bg-gradient-card rounded-xl transition-all duration-300 border-2 border-transparent hover:border-primary/20 hover:shadow-soft"
                         onClick={() => setMobileMenuOpen(false)}
                       >
-                        <span className="bg-gradient-to-r from-foreground to-primary bg-clip-text group-hover:text-transparent transition-all">
+                        <span className="bg-gradient-to-r from-foreground to-primary bg-clip-text group-hover:text-transparent transition-all flex items-center gap-3">
+                          <PlusCircle className="h-5 w-5 text-primary" />
                           Post Project
                         </span>
                       </Link>
@@ -265,7 +269,8 @@ export const Navbar = () => {
                         className="group px-5 py-4 text-base font-semibold hover:bg-gradient-card rounded-xl transition-all duration-300 border-2 border-transparent hover:border-primary/20 hover:shadow-soft"
                         onClick={() => setMobileMenuOpen(false)}
                       >
-                        <span className="bg-gradient-to-r from-foreground to-primary bg-clip-text group-hover:text-transparent transition-all">
+                        <span className="bg-gradient-to-r from-foreground to-primary bg-clip-text group-hover:text-transparent transition-all flex items-center gap-3">
+                          <MessageSquare className="h-5 w-5 text-primary" />
                           Messages
                         </span>
                       </Link>
@@ -274,8 +279,8 @@ export const Navbar = () => {
                         className="group px-5 py-4 text-base font-semibold hover:bg-gradient-card rounded-xl transition-all duration-300 border-2 border-transparent hover:border-primary/20 hover:shadow-soft"
                         onClick={() => setMobileMenuOpen(false)}
                       >
-                        <span className="bg-gradient-to-r from-foreground to-primary bg-clip-text group-hover:text-transparent transition-all flex items-center gap-2">
-                          <Bell className="h-4 w-4" />
+                        <span className="bg-gradient-to-r from-foreground to-primary bg-clip-text group-hover:text-transparent transition-all flex items-center gap-3">
+                          <Bell className="h-5 w-5 text-primary" />
                           Notifications
                         </span>
                       </Link>
@@ -285,7 +290,8 @@ export const Navbar = () => {
                           className="group px-5 py-4 text-base font-semibold hover:bg-gradient-card rounded-xl transition-all duration-300 border-2 border-transparent hover:border-primary/20 hover:shadow-soft"
                           onClick={() => setMobileMenuOpen(false)}
                         >
-                          <span className="bg-gradient-to-r from-foreground to-primary bg-clip-text group-hover:text-transparent transition-all">
+                          <span className="bg-gradient-to-r from-foreground to-primary bg-clip-text group-hover:text-transparent transition-all flex items-center gap-3">
+                            <Shield className="h-5 w-5 text-primary" />
                             Admin Dashboard
                           </span>
                         </Link>
@@ -297,7 +303,8 @@ export const Navbar = () => {
                     className="group px-5 py-4 text-base font-semibold hover:bg-gradient-card rounded-xl transition-all duration-300 border-2 border-transparent hover:border-primary/20 hover:shadow-soft"
                     onClick={() => setMobileMenuOpen(false)}
                   >
-                    <span className="bg-gradient-to-r from-foreground to-primary bg-clip-text group-hover:text-transparent transition-all">
+                    <span className="bg-gradient-to-r from-foreground to-primary bg-clip-text group-hover:text-transparent transition-all flex items-center gap-3">
+                      <HelpCircle className="h-5 w-5 text-primary" />
                       Help
                     </span>
                   </Link>

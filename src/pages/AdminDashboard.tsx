@@ -76,8 +76,7 @@ export default function AdminDashboard() {
       }
 
       setIsAdmin(true);
-      fetchStats();
-      fetchRecentActivity();
+      await Promise.all([fetchStats(), fetchRecentActivity()]);
     } catch (error: any) {
       toast({
         variant: "destructive",
@@ -92,62 +91,31 @@ export default function AdminDashboard() {
 
   const fetchStats = async () => {
     try {
-      // Fetch user count
-      const { count: userCount } = await supabase
-        .from("profiles")
-        .select("*", { count: "exact", head: true });
-
-      // Fetch freelancer count
-      const { count: freelancerCount } = await supabase
-        .from("profiles")
-        .select("*", { count: "exact", head: true })
-        .eq("user_role", "freelancer");
-
-      // Fetch client count
-      const { count: clientCount } = await supabase
-        .from("profiles")
-        .select("*", { count: "exact", head: true })
-        .eq("user_role", "client");
-
-      // Fetch project counts
-      const { count: projectCount } = await supabase
-        .from("projects")
-        .select("*", { count: "exact", head: true });
-
-      const { count: openProjectCount } = await supabase
-        .from("projects")
-        .select("*", { count: "exact", head: true })
-        .eq("status", "open");
-
-      const { count: completedProjectCount } = await supabase
-        .from("projects")
-        .select("*", { count: "exact", head: true })
-        .eq("status", "completed");
-
-      // Fetch bid count
-      const { count: bidCount } = await supabase
-        .from("bids")
-        .select("*", { count: "exact", head: true });
-
-      // Fetch support tickets counts
-      const { count: ticketCount } = await supabase
-        .from("support_tickets")
-        .select("*", { count: "exact", head: true });
-
-      const { count: pendingTicketCount } = await supabase
-        .from("support_tickets")
-        .select("*", { count: "exact", head: true })
-        .eq("status", "open");
-
-      const { count: resolvedTicketCount } = await supabase
-        .from("support_tickets")
-        .select("*", { count: "exact", head: true })
-        .eq("status", "resolved");
-
-      // Fetch reviews and avg rating
-      const { data: reviews } = await supabase
-        .from("reviews")
-        .select("rating");
+      const [
+        { count: userCount },
+        { count: freelancerCount },
+        { count: clientCount },
+        { count: projectCount },
+        { count: openProjectCount },
+        { count: completedProjectCount },
+        { count: bidCount },
+        { count: ticketCount },
+        { count: pendingTicketCount },
+        { count: resolvedTicketCount },
+        { data: reviews }
+      ] = await Promise.all([
+        supabase.from("profiles").select("*", { count: "exact", head: true }),
+        supabase.from("profiles").select("*", { count: "exact", head: true }).eq("user_role", "freelancer"),
+        supabase.from("profiles").select("*", { count: "exact", head: true }).eq("user_role", "client"),
+        supabase.from("projects").select("*", { count: "exact", head: true }),
+        supabase.from("projects").select("*", { count: "exact", head: true }).eq("status", "open"),
+        supabase.from("projects").select("*", { count: "exact", head: true }).eq("status", "completed"),
+        supabase.from("bids").select("*", { count: "exact", head: true }),
+        supabase.from("support_tickets").select("*", { count: "exact", head: true }),
+        supabase.from("support_tickets").select("*", { count: "exact", head: true }).eq("status", "open"),
+        supabase.from("support_tickets").select("*", { count: "exact", head: true }).eq("status", "resolved"),
+        supabase.from("reviews").select("rating")
+      ]);
 
       const totalReviews = reviews?.length || 0;
       const avgRating = totalReviews > 0

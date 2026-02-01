@@ -98,12 +98,14 @@ export default function Dashboard() {
       setCompletionTips(getProfileCompletionTips(data));
 
       // Fetch all data for everyone to support hybrid usage
-      await fetchProjects(userId);
-      await fetchBids(userId);
-      await fetchWorkingProjects(userId);
+      // Use Promise.all to fetch in parallel and avoid waterfall
+      await Promise.all([
+        fetchProjects(userId),
+        fetchBids(userId),
+        fetchWorkingProjects(userId),
+        fetchExpiredProjects(userId)
+      ]);
 
-      // Always fetch expired projects for the user (in case they posted any)
-      await fetchExpiredProjects(userId);
     } catch (error: any) {
       toast({
         variant: "destructive",

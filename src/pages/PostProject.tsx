@@ -212,7 +212,6 @@ const PostProject = () => {
                       <SelectItem value="writing">Writing</SelectItem>
                       <SelectItem value="marketing">Marketing</SelectItem>
                       <SelectItem value="data_science">Data Science</SelectItem>
-                      <SelectItem value="video_editing">Video Editing</SelectItem>
                       <SelectItem value="other">Other</SelectItem>
                     </SelectContent>
                   </Select>

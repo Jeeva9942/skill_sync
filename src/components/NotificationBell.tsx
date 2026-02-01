@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+// Component: NotificationBell
 import { Bell, Check, MessageSquare, Briefcase, Ticket, Eye, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -48,7 +49,7 @@ export const NotificationBell = ({ userId }: { userId: string }) => {
 
   useEffect(() => {
     fetchNotifications();
-    
+
     // Subscribe to realtime notifications
     const channel = supabase
       .channel('notifications-channel')
@@ -109,13 +110,33 @@ export const NotificationBell = ({ userId }: { userId: string }) => {
     setUnreadCount(0);
   };
 
+  const navigate = useNavigate();
+
+  const handleNotificationClick = async (notification: Notification) => {
+    // Mark as read
+    if (!notification.is_read) {
+      await markAsRead(notification.id);
+    }
+
+    setOpen(false);
+
+    // Navigate based on type
+    if (notification.type === 'message_received') {
+      navigate('/messages');
+    } else if (notification.data?.project_id) {
+      navigate(`/project/${notification.data.project_id}`);
+    } else if (notification.type === 'ticket_resolved') {
+      navigate('/help');
+    }
+  };
+
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button variant="ghost" size="icon" className="relative">
           <Bell className="h-5 w-5" />
           {unreadCount > 0 && (
-            <Badge 
+            <Badge
               className="absolute -top-1 -right-1 h-5 w-5 flex items-center justify-center p-0 bg-destructive text-destructive-foreground text-xs"
             >
               {unreadCount > 9 ? "9+" : unreadCount}
@@ -123,11 +144,11 @@ export const NotificationBell = ({ userId }: { userId: string }) => {
           )}
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-80 p-0 bg-background border shadow-lg z-50" align="end">
+      <PopoverContent className="w-[90vw] sm:w-80 p-0 bg-background border shadow-lg z-50 mr-2 sm:mr-0" align="end">
         <div className="flex items-center justify-between p-4 border-b">
           <h3 className="font-semibold">Notifications</h3>
           {unreadCount > 0 && (
-            <Button variant="ghost" size="sm" onClick={markAllAsRead} className="text-xs">
+            <Button variant="ghost" size="sm" onClick={markAllAsRead} className="text-xs h-8 px-2">
               <Check className="h-3 w-3 mr-1" />
               Mark all read
             </Button>
@@ -144,10 +165,9 @@ export const NotificationBell = ({ userId }: { userId: string }) => {
               {notifications.map((notification) => (
                 <div
                   key={notification.id}
-                  className={`p-4 hover:bg-muted/50 cursor-pointer transition-colors ${
-                    !notification.is_read ? "bg-primary/5" : ""
-                  }`}
-                  onClick={() => markAsRead(notification.id)}
+                  className={`p-4 hover:bg-muted/50 cursor-pointer transition-colors ${!notification.is_read ? "bg-primary/5" : ""
+                    }`}
+                  onClick={() => handleNotificationClick(notification)}
                 >
                   <div className="flex gap-3">
                     <div className="mt-0.5">

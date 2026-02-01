@@ -102,9 +102,9 @@ export const Chatbot = () => {
 
       {/* Chatbot Window */}
       {isOpen && (
-        <Card className="fixed bottom-0 right-0 sm:bottom-6 sm:right-6 w-full sm:w-96 h-[100dvh] sm:h-[600px] sm:max-h-[80vh] shadow-premium z-50 flex flex-col border-2 border-primary/20 sm:rounded-lg rounded-none">
+        <Card className="fixed bottom-0 right-0 sm:bottom-6 sm:right-6 w-full sm:w-96 h-[100dvh] sm:h-[600px] sm:max-h-[80vh] shadow-premium z-[9999] flex flex-col border-2 border-primary/20 sm:rounded-lg rounded-none animate-in slide-in-from-bottom-5 fade-in duration-300">
           {/* Header */}
-          <div className="flex items-center justify-between p-3 sm:p-4 border-b bg-gradient-hero text-white sm:rounded-t-lg">
+          <div className="flex items-center justify-between p-3 sm:p-4 border-b bg-gradient-hero text-white sm:rounded-t-lg shrink-0 safe-top">
             <div className="flex items-center gap-2">
               <Bot className="h-5 w-5" />
               <h3 className="font-semibold text-sm sm:text-base">Skill Sync Assistant</h3>
@@ -115,7 +115,7 @@ export const Chatbot = () => {
               onClick={() => setIsOpen(false)}
               className="text-white hover:bg-white/20 h-8 w-8"
             >
-              <X className="h-4 w-4" />
+              <X className="h-5 w-5" />
             </Button>
           </div>
 
@@ -125,9 +125,8 @@ export const Chatbot = () => {
               {messages.map((message, index) => (
                 <div
                   key={index}
-                  className={`flex gap-2 sm:gap-3 ${
-                    message.role === "user" ? "justify-end" : "justify-start"
-                  }`}
+                  className={`flex gap-2 sm:gap-3 ${message.role === "user" ? "justify-end" : "justify-start"
+                    }`}
                 >
                   {message.role === "assistant" && (
                     <div className="h-7 w-7 sm:h-8 sm:w-8 rounded-full bg-gradient-hero flex items-center justify-center flex-shrink-0">
@@ -135,11 +134,10 @@ export const Chatbot = () => {
                     </div>
                   )}
                   <div
-                    className={`rounded-2xl px-3 sm:px-4 py-2 max-w-[80%] sm:max-w-[75%] ${
-                      message.role === "user"
+                    className={`rounded-2xl px-3 sm:px-4 py-2 max-w-[80%] sm:max-w-[75%] ${message.role === "user"
                         ? "bg-gradient-hero text-white"
                         : "bg-muted text-foreground"
-                    }`}
+                      }`}
                   >
                     {message.role === "assistant" ? (
                       <div className="text-sm prose prose-sm dark:prose-invert max-w-none [&>p]:mb-2 [&>p:last-child]:mb-0 [&>ul]:my-1 [&>ul]:pl-4 [&>ol]:my-1 [&>ol]:pl-4 [&>li]:my-0.5 [&>h1]:text-base [&>h2]:text-sm [&>h3]:text-sm [&>h1]:font-semibold [&>h2]:font-semibold [&>h3]:font-medium [&>code]:bg-primary/10 [&>code]:px-1 [&>code]:rounded [&>pre]:bg-primary/10 [&>pre]:p-2 [&>pre]:rounded [&>pre]:overflow-x-auto [&>blockquote]:border-l-2 [&>blockquote]:border-primary/50 [&>blockquote]:pl-2 [&>blockquote]:italic">
