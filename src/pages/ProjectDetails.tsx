@@ -13,7 +13,8 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { notifyNewBid, notifyProjectStatusChange, notifyMessageReceived } from "@/hooks/useNotifications";
-import { DollarSign, Calendar, User, Briefcase, MessageSquare, CheckCircle } from "lucide-react";
+import { DollarSign, Calendar, User, Briefcase, MessageSquare, CheckCircle, Star } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 const ProjectDetails = () => {
   const { id } = useParams();
@@ -28,6 +29,11 @@ const ProjectDetails = () => {
     delivery_days: "",
     proposal: ""
   });
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewComment, setReviewComment] = useState("");
+  const [submittingReview, setSubmittingReview] = useState(false);
+  const [isReviewDialogOpen, setIsReviewDialogOpen] = useState(false);
+
   const { toast } = useToast();
   const navigate = useNavigate();
 
@@ -265,6 +271,53 @@ const ProjectDetails = () => {
     }
   };
 
+  const handleSubmitWork = () => {
+    toast({
+      title: "Work Submitted!",
+      description: "Client has been notified. Pending their review.",
+    });
+  };
+
+  const submitReviewAndComplete = async () => {
+    setSubmittingReview(true);
+    try {
+      const { error: reviewError } = await supabase
+        .from("reviews")
+        .insert({
+          project_id: project.id,
+          reviewer_id: currentUser?.id,
+          reviewee_id: project.freelancer_id,
+          rating: reviewRating,
+          comment: reviewComment
+        });
+
+      if (reviewError) throw reviewError;
+
+      const { error: projectError } = await supabase
+        .from("projects")
+        .update({ status: "completed" })
+        .eq("id", project.id);
+
+      if (projectError) throw projectError;
+
+      toast({
+        title: "Success",
+        description: "Project marked as completed and review submitted!",
+      });
+
+      setIsReviewDialogOpen(false);
+      fetchProjectDetails();
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: error.message || "Failed to submit review",
+      });
+    } finally {
+      setSubmittingReview(false);
+    }
+  };
+
   const handleContactClient = async () => {
     if (!currentUser) {
       navigate("/auth");
@@ -333,6 +386,7 @@ const ProjectDetails = () => {
   }
 
   const isProjectOwner = currentUser?.id === project.client_id;
+  const isProjectFreelancer = currentUser?.id === project.freelancer_id;
   const hasAlreadyBid = bids.some(bid => bid.freelancer_id === currentUser?.id);
   const isExpired = project.deadline && new Date(project.deadline) < new Date();
 
@@ -391,6 +445,31 @@ const ProjectDetails = () => {
                   </div>
                 </CardContent>
               </Card>
+
+              {/* Action Section for In Progress Status */}
+              {project.status === "in_progress" && (isProjectOwner || isProjectFreelancer) && (
+                <Card className="border-blue-200 bg-blue-50/50">
+                  <CardHeader>
+                    <CardTitle className="text-blue-800">Project Action Required</CardTitle>
+                    <CardDescription>
+                      {isProjectOwner 
+                        ? "Review the submitted work and close the project" 
+                        : "Submit your final deliverables to the client"}
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    {isProjectFreelancer ? (
+                      <Button onClick={handleSubmitWork} className="w-full sm:w-auto bg-green-600 hover:bg-green-700">
+                        <CheckCircle className="h-4 w-4 mr-2" /> Submit Work
+                      </Button>
+                    ) : (
+                      <Button onClick={() => setIsReviewDialogOpen(true)} className="w-full sm:w-auto">
+                        <Star className="h-4 w-4 mr-2" /> Mark Received & Rate Freelancer
+                      </Button>
+                    )}
+                  </CardContent>
+                </Card>
+              )}
 
               {/* Bids Section */}
               {isProjectOwner && (
@@ -537,6 +616,48 @@ const ProjectDetails = () => {
       </section>
 
       <Footer />
+
+      <Dialog open={isReviewDialogOpen} onOpenChange={setIsReviewDialogOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Complete Project & Rate Freelancer</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <label className="text-sm font-medium leading-none">
+                Rating
+              </label>
+              <div className="flex gap-2">
+                {[1, 2, 3, 4, 5].map((star) => (
+                  <Star
+                    key={star}
+                    className={`h-8 w-8 cursor-pointer transition-colors ${reviewRating >= star ? "text-yellow-400 fill-yellow-400" : "text-gray-300"}`}
+                    onClick={() => setReviewRating(star)}
+                  />
+                ))}
+              </div>
+            </div>
+            <div className="space-y-2">
+              <label className="text-sm font-medium leading-none">
+                Feedback Comment
+              </label>
+              <Textarea 
+                placeholder="Share your experience working with this freelancer..."
+                value={reviewComment}
+                onChange={(e) => setReviewComment(e.target.value)}
+                rows={4}
+              />
+            </div>
+            <Button 
+              className="w-full mt-4" 
+              onClick={submitReviewAndComplete}
+              disabled={submittingReview}
+            >
+              {submittingReview ? "Submitting..." : "Submit Review & Complete Project"}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

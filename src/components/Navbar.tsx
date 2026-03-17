@@ -65,17 +65,31 @@ export const Navbar = () => {
 
   const handleSignOut = async () => {
     try {
-      await supabase.auth.signOut();
+      // Call Supabase sign out
+      await supabase.auth.signOut({ scope: "local" });
+    } catch (_) {
+      // Even if signOut fails, force clear the session
+    } finally {
+      // Manually remove all Supabase session keys from localStorage
+      // This ensures no stale session token can auto re-login the user
+      const keysToRemove: string[] = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && (key.startsWith("sb-") || key.includes("supabase"))) {
+          keysToRemove.push(key);
+        }
+      }
+      keysToRemove.forEach((key) => localStorage.removeItem(key));
+
+      setUser(null);
+      setProfile(null);
+
       toast({
         title: "Signed out successfully",
       });
-      navigate("/");
-    } catch (error: any) {
-      toast({
-        variant: "destructive",
-        title: "Error",
-        description: error.message,
-      });
+
+      // Hard reload to /auth to fully reset app state
+      window.location.href = "/auth";
     }
   };
 

@@ -479,7 +479,7 @@ export default function Dashboard() {
                   <div className="p-2 bg-blue-100 rounded-lg">
                     <Briefcase className="h-4 w-4 sm:h-5 sm:w-5 text-blue-600" />
                   </div>
-                  <h2 className="text-lg sm:text-xl font-bold">Current Working Projects</h2>
+                  <h2 className="text-lg sm:text-xl font-bold">Ongoing Projects</h2>
                 </div>
 
                 <div className="space-y-3">
@@ -500,11 +500,12 @@ export default function Dashboard() {
                           </p>
                         </div>
                         <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
-                          {profile?.user_role === "freelancer" ? (
+                          {project.freelancer_id === session?.user?.id && (
                              <Button size="sm" variant="default" className="bg-green-600 hover:bg-green-700 w-full sm:w-auto text-xs sm:text-sm" onClick={handleSubmitWork}>
                                <CheckCircle className="h-4 w-4 mr-1" /> Submit Work
                              </Button>
-                          ) : (
+                          )}
+                          {project.client_id === session?.user?.id && (
                              <Button 
                                size="sm" 
                                variant="default" 

@@ -11,6 +11,8 @@ import { Progress } from "@/components/ui/progress";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
 import { notifyProfileView } from "@/hooks/useNotifications";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
 import { 
   MapPin, Briefcase, Award, Globe, MessageSquare, ExternalLink, 
   Star, Clock, CheckCircle, Calendar, Users, TrendingUp, Shield
@@ -24,6 +26,10 @@ const FreelancerProfile = () => {
   const [reviews, setReviews] = useState<any[]>([]);
   const [projectsCompleted, setProjectsCompleted] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [isReviewDialogOpen, setIsReviewDialogOpen] = useState(false);
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewComment, setReviewComment] = useState("");
+  const [submittingReview, setSubmittingReview] = useState(false);
   const { toast } = useToast();
   const navigate = useNavigate();
 
@@ -81,17 +87,38 @@ const FreelancerProfile = () => {
   };
 
   const fetchReviews = async () => {
-    const { data } = await supabase
+    // Step 1: fetch raw reviews for this freelancer
+    const { data: reviewsData, error } = await supabase
       .from("reviews")
-      .select(`
-        *,
-        reviewer:profiles!reviewer_id(full_name, avatar_url)
-      `)
+      .select("id, rating, comment, created_at, reviewer_id, reviewee_id, project_id")
       .eq("reviewee_id", id)
       .order("created_at", { ascending: false })
-      .limit(5);
+      .limit(10);
     
-    if (data) setReviews(data);
+    if (error) {
+      console.error("Error fetching reviews:", error);
+      return;
+    }
+
+    if (!reviewsData || reviewsData.length === 0) {
+      setReviews([]);
+      return;
+    }
+
+    // Step 2: fetch reviewer profiles for each review
+    const reviewerIds = [...new Set(reviewsData.map((r) => r.reviewer_id))];
+    const { data: profiles } = await supabase
+      .from("profiles")
+      .select("id, full_name, avatar_url")
+      .in("id", reviewerIds);
+
+    // Step 3: merge reviewer info into each review
+    const enrichedReviews = reviewsData.map((review) => ({
+      ...review,
+      reviewer: profiles?.find((p) => p.id === review.reviewer_id) || null,
+    }));
+
+    setReviews(enrichedReviews);
   };
 
   const fetchCompletedProjects = async () => {
@@ -102,6 +129,41 @@ const FreelancerProfile = () => {
       .eq("status", "completed");
     
     setProjectsCompleted(count || 0);
+  };
+
+  const handleSubmitReview = async () => {
+    if (!currentUser) {
+      navigate("/auth");
+      return;
+    }
+    setSubmittingReview(true);
+    try {
+      const { error } = await supabase.from("reviews").insert({
+        reviewer_id: currentUser.id,
+        reviewee_id: id,
+        rating: reviewRating,
+        comment: reviewComment,
+        project_id: null,
+      });
+      if (error) throw error;
+
+      toast({
+        title: "Review submitted!",
+        description: "Your review has been posted to this profile.",
+      });
+      setIsReviewDialogOpen(false);
+      setReviewComment("");
+      setReviewRating(5);
+      fetchReviews();
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: error.message || "Failed to submit review",
+      });
+    } finally {
+      setSubmittingReview(false);
+    }
   };
 
   const handleContactFreelancer = async () => {
@@ -230,6 +292,20 @@ const FreelancerProfile = () => {
                     </div>
                     
                     <div className="flex flex-col sm:flex-row gap-3">
+                      {!isOwnProfile && currentUser && (
+                        <Button
+                          onClick={() => {
+                            setReviewRating(5);
+                            setReviewComment("");
+                            setIsReviewDialogOpen(true);
+                          }}
+                          variant="outline"
+                          className="border-yellow-400 text-yellow-600 hover:bg-yellow-50"
+                        >
+                          <Star className="h-4 w-4 mr-2 fill-yellow-400 text-yellow-400" />
+                          Write a Review
+                        </Button>
+                      )}
                       {!isOwnProfile && (
                         <Button 
                           onClick={handleContactFreelancer}
@@ -512,6 +588,56 @@ const FreelancerProfile = () => {
       </section>
 
       <Footer />
+
+      {/* Write a Review Dialog */}
+      <Dialog open={isReviewDialogOpen} onOpenChange={setIsReviewDialogOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Write a Review for {profile?.full_name}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Your Rating</label>
+              <div className="flex gap-2">
+                {[1, 2, 3, 4, 5].map((star) => (
+                  <Star
+                    key={star}
+                    className={`h-9 w-9 cursor-pointer transition-all ${
+                      reviewRating >= star
+                        ? "text-yellow-400 fill-yellow-400 scale-110"
+                        : "text-gray-300 hover:text-yellow-300"
+                    }`}
+                    onClick={() => setReviewRating(star)}
+                  />
+                ))}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {reviewRating === 1 && "Poor"}
+                {reviewRating === 2 && "Fair"}
+                {reviewRating === 3 && "Good"}
+                {reviewRating === 4 && "Very Good"}
+                {reviewRating === 5 && "Excellent!"}
+              </p>
+            </div>
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Your Feedback</label>
+              <Textarea
+                placeholder={`Share your experience with ${profile?.full_name}...`}
+                value={reviewComment}
+                onChange={(e) => setReviewComment(e.target.value)}
+                rows={4}
+              />
+            </div>
+            <Button
+              className="w-full bg-gradient-hero hover:opacity-90"
+              onClick={handleSubmitReview}
+              disabled={submittingReview || !reviewComment.trim()}
+            >
+              {submittingReview ? "Submitting..." : "Submit Review"}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
