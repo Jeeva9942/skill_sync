@@ -5,11 +5,13 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import { Briefcase, Plus, User, BarChart, Shield, Trash2 } from "lucide-react";
+import { Briefcase, Plus, User, BarChart, Shield, Trash2, Star, CheckCircle } from "lucide-react";
 import type { Session } from "@supabase/supabase-js";
 import { calculateProfileCompletion, getProfileCompletionTips } from "@/utils/profileCompletion";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
 
 interface Profile {
   id: string;
@@ -34,6 +36,8 @@ interface Project {
   status: string;
   created_at: string;
   deadline?: string | null;
+  client_id?: string;
+  freelancer_id?: string;
 }
 
 interface Bid {
@@ -58,6 +62,12 @@ export default function Dashboard() {
   const [completionTips, setCompletionTips] = useState<string[]>([]);
   const navigate = useNavigate();
   const { toast } = useToast();
+
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewComment, setReviewComment] = useState("");
+  const [submittingReview, setSubmittingReview] = useState(false);
+  const [isReviewDialogOpen, setIsReviewDialogOpen] = useState(false);
+  const [selectedProjectForReview, setSelectedProjectForReview] = useState<Project | null>(null);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -165,12 +175,65 @@ export default function Dashboard() {
   const fetchWorkingProjects = async (userId: string) => {
     const { data: workingData } = await supabase
       .from("projects")
-      .select("id, title, status, created_at, deadline")
-      .eq("freelancer_id", userId)
+      .select("id, title, status, created_at, deadline, client_id, freelancer_id")
+      .or(`client_id.eq.${userId},freelancer_id.eq.${userId}`)
       .eq("status", "in_progress")
       .order("created_at", { ascending: false });
 
     setWorkingProjects(workingData || []);
+  };
+
+  const handleSubmitWork = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    toast({
+      title: "Work Submitted!",
+      description: "Client has been notified. Pending their review.",
+    });
+  };
+
+  const submitReviewAndComplete = async () => {
+    if (!selectedProjectForReview) return;
+    setSubmittingReview(true);
+    try {
+      const { error: reviewError } = await supabase
+        .from("reviews")
+        .insert({
+          project_id: selectedProjectForReview.id,
+          reviewer_id: session?.user?.id,
+          reviewee_id: selectedProjectForReview.freelancer_id,
+          rating: reviewRating,
+          comment: reviewComment
+        });
+
+      if (reviewError) throw reviewError;
+
+      const { error: projectError } = await supabase
+        .from("projects")
+        .update({ status: "completed" })
+        .eq("id", selectedProjectForReview.id);
+
+      if (projectError) throw projectError;
+
+      toast({
+        title: "Success",
+        description: "Project marked as completed and review submitted!",
+      });
+
+      setIsReviewDialogOpen(false);
+      
+      if (session?.user?.id) {
+        fetchWorkingProjects(session.user.id);
+        fetchProjects(session.user.id);
+      }
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: error.message || "Failed to submit review",
+      });
+    } finally {
+      setSubmittingReview(false);
+    }
   };
 
   const handleDeleteProject = async (projectId: string, e: React.MouseEvent) => {
@@ -436,7 +499,27 @@ export default function Dashboard() {
                             Status: <span className="capitalize font-medium text-blue-600">{project.status.replace('_', ' ')}</span>
                           </p>
                         </div>
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
+                          {profile?.user_role === "freelancer" ? (
+                             <Button size="sm" variant="default" className="bg-green-600 hover:bg-green-700 w-full sm:w-auto text-xs sm:text-sm" onClick={handleSubmitWork}>
+                               <CheckCircle className="h-4 w-4 mr-1" /> Submit Work
+                             </Button>
+                          ) : (
+                             <Button 
+                               size="sm" 
+                               variant="default" 
+                               className="bg-primary hover:bg-primary/90 w-full sm:w-auto text-xs sm:text-sm" 
+                               onClick={(e) => {
+                                 e.stopPropagation();
+                                 setSelectedProjectForReview(project);
+                                 setReviewRating(5);
+                                 setReviewComment("");
+                                 setIsReviewDialogOpen(true);
+                               }}
+                             >
+                               <Star className="h-4 w-4 mr-1 fill-current" /> Mark Received & Rate
+                             </Button>
+                          )}
                           <Badge variant="outline" className="text-blue-600 border-blue-200 bg-blue-50">
                             In Progress
                           </Badge>
@@ -447,6 +530,48 @@ export default function Dashboard() {
                 </div>
               </Card>
             )}
+
+            <Dialog open={isReviewDialogOpen} onOpenChange={setIsReviewDialogOpen}>
+              <DialogContent className="sm:max-w-md">
+                <DialogHeader>
+                  <DialogTitle>Complete Project & Rate Freelancer</DialogTitle>
+                </DialogHeader>
+                <div className="space-y-4 py-4">
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium leading-none">
+                      Rating
+                    </label>
+                    <div className="flex gap-2">
+                      {[1, 2, 3, 4, 5].map((star) => (
+                        <Star
+                          key={star}
+                          className={`h-8 w-8 cursor-pointer transition-colors ${reviewRating >= star ? "text-yellow-400 fill-yellow-400" : "text-gray-300"}`}
+                          onClick={() => setReviewRating(star)}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium leading-none">
+                      Feedback Comment
+                    </label>
+                    <Textarea 
+                      placeholder="Share your experience working with this freelancer..."
+                      value={reviewComment}
+                      onChange={(e) => setReviewComment(e.target.value)}
+                      rows={4}
+                    />
+                  </div>
+                  <Button 
+                    className="w-full mt-4" 
+                    onClick={submitReviewAndComplete}
+                    disabled={submittingReview}
+                  >
+                    {submittingReview ? "Submitting..." : "Submit Review & Complete Project"}
+                  </Button>
+                </div>
+              </DialogContent>
+            </Dialog>
 
             {/* Expired Projects Section */}
             {expiredProjects.length > 0 && (

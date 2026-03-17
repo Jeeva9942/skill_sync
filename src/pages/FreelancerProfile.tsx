@@ -85,7 +85,7 @@ const FreelancerProfile = () => {
       .from("reviews")
       .select(`
         *,
-        reviewer:profiles!reviews_reviewer_id_fkey(full_name, avatar_url)
+        reviewer:profiles!reviewer_id(full_name, avatar_url)
       `)
       .eq("reviewee_id", id)
       .order("created_at", { ascending: false })

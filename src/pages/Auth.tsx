@@ -69,7 +69,7 @@ export default function Auth() {
             full_name: fullName,
             user_role: userRole,
           },
-          emailRedirectTo: `${window.location.origin}/`,
+          emailRedirectTo: `${window.location.origin}/dashboard`,
         },
       });
 
@@ -120,8 +120,7 @@ export default function Auth() {
       });
     } catch (error: any) {
       toast({
-        variant: "destructive",
-        title: "Error",
+        variant: "destructive",        title: "Error",
         description: error.message,
       });
     } finally {
